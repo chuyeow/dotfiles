@@ -15,6 +15,7 @@ export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 export PATH="$HOME/.bun/bin:$PATH"
 export PATH="/opt/homebrew/opt/trash-cli/bin:$PATH"
 export PATH="$HOME/.opencode/bin:$PATH"
+export PATH="/opt/podman/bin:$PATH"
 
 # Git aliases
 alias gca='git commit -a'
@@ -38,10 +39,6 @@ alias gl="git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %
 
 # Replace ls with eza https://github.com/eza-community/eza
 alias ls='eza'
-
-# ssh identity management
-alias ssh-add-wego='ssh-add -D; ssh-add ~/.ssh/id_ed25519_github_wego'
-alias ssh-add-personal='ssh-add -D; ssh-add ~/.ssh/id_ed25519'
 
 # Other aliases
 alias k='kubectl'

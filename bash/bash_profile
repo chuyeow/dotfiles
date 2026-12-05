@@ -26,3 +26,4 @@ fi
 # Editor preferences
 export EDITOR=vim
 export VISUAL=vim
+
