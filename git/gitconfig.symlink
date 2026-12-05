@@ -33,13 +33,12 @@
 [gpg]
 	program = /opt/homebrew/bin/gpg
 	format = ssh
-[gpg "ssh"]
-	program = ssh-keygen
 [commit]
 	gpgsign = true
 [credential "https://github.com"]
-	helper = 
+	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
 [credential "https://gist.github.com"]
-	helper = 
+	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
+
