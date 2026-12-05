@@ -31,7 +31,6 @@
 [init]
 	defaultBranch = main
 [gpg]
-	program = /opt/homebrew/bin/gpg
 	format = ssh
 [commit]
 	gpgsign = true
@@ -41,4 +40,3 @@
 [credential "https://gist.github.com"]
 	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
-
