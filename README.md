@@ -31,8 +31,11 @@ file. Commit signing is independent of HTTPS authentication.
 
 [Git config](git/gitconfig.symlink) rewrites GitHub SSH URLs to HTTPS.
 The [credential helper](bin/git-credential-gh-router) asks `gh` for a
-token on each lookup. Owners `wego` and `chuyeowego` use `chuyeowego`.
-Other owners use `chuyeow`. The helper ignores inherited `GH_TOKEN` and
+token on each lookup. Git uses `chuyeowego` for any checkout under
+`~/code/wego/` or `~/code/wego-*/`, including third-party forks. Repositories
+owned by `wego` or `chuyeowego` use the same account anywhere. All other
+repositories use `chuyeow`. For new clones, the destination determines
+the directory rule. The helper ignores inherited `GH_TOKEN` and
 `GITHUB_TOKEN`. Standalone `gh` commands still use their own active login
 or environment.
 

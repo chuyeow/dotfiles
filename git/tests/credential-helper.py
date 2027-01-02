@@ -30,7 +30,7 @@ class GitHubCredentials(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.home = Path(temp.name) / "test home"
+        self.home = Path(temp.name).resolve() / "test home"
         self.home.mkdir()
         (self.home / ".oh-my-zsh").mkdir()
         self.repo = Path(temp.name) / "dotfiles"
@@ -110,12 +110,25 @@ class GitHubCredentials(unittest.TestCase):
             )
             + "\n"
         )
+        # Only git and the fake gh are available to the helper.
+        git = shutil.which("git")
+        if git is None:
+            self.fail("git is required")
+        (self.home / "git").symlink_to(git)
         fake = self.home / "gh"
         fake.write_text(FAKE_GH)
         calls = self.home / "calls"
         good = "url=https://github.com/wego/example.git"
 
-        def check(name, request=good, user=None, operation="fill", direct=False):
+        def check(
+            name,
+            request=good,
+            user=None,
+            operation="fill",
+            direct=False,
+            cwd=None,
+            git_dir=None,
+        ):
             with self.subTest(scenario=name):
                 calls.write_text("")
                 cmd = (
@@ -123,11 +136,14 @@ class GitHubCredentials(unittest.TestCase):
                     if direct
                     else ["git", "credential", operation]
                 )
+                env = dict(self.env, SCENARIO=name)
+                if git_dir is not None:
+                    env["GIT_DIR"] = str(git_dir)
                 result = subprocess.run(
                     cmd,
                     check=False,
-                    cwd=self.home,
-                    env=dict(self.env, SCENARIO=name),
+                    cwd=cwd or self.home,
+                    env=env,
                     input=request + "\n\n",
                     text=True,
                     capture_output=True,
@@ -187,6 +203,67 @@ class GitHubCredentials(unittest.TestCase):
             ("sirmalloc", "chuyeow"),
         ):
             check(owner, f"url=https://github.com/{owner}/other.git", user)
+        third_party = "url=https://github.com/other/example.git"
+        code = self.home / "code"
+        work = code / "wego/project"
+        personal = code / "personal"
+        for repo, user in (
+            (work, "chuyeowego"),
+            (code / "wego-client", "chuyeowego"),
+            (code / "wego-client/subproject", "chuyeowego"),
+            (code / "wegoish/project", "chuyeow"),
+            (code / "personal/wego/project", "chuyeow"),
+            (personal, "chuyeow"),
+        ):
+            subprocess.run(["git", "init", "-q", str(repo)], env=self.env, check=True)
+            check(str(repo), third_party, user, cwd=repo)
+        check("work owner outside work", good, "chuyeowego", cwd=personal)
+        check(
+            "personal owner inside work",
+            "url=https://github.com/chuyeow/test.git",
+            "chuyeowego",
+            cwd=work,
+        )
+        # Git sets GIT_DIR to the destination during clone, before changing cwd.
+        check(
+            "clone into work",
+            third_party,
+            "chuyeowego",
+            cwd=personal,
+            git_dir=work / ".git",
+        )
+        check(
+            "clone out of work",
+            third_party,
+            "chuyeow",
+            cwd=work,
+            git_dir=personal / ".git",
+        )
+        check(
+            "work username conflict",
+            "url=https://chuyeow@github.com/other/example.git",
+            cwd=work,
+        )
+        for main, linked, user in (
+            (personal, code / "wego/linked", "chuyeowego"),
+            (work, code / "linked", "chuyeow"),
+        ):
+            subprocess.run(
+                [
+                    "git",
+                    "worktree",
+                    "add",
+                    "--quiet",
+                    "--orphan",
+                    "-b",
+                    "linked",
+                    str(linked),
+                ],
+                cwd=main,
+                env=self.env,
+                check=True,
+            )
+            check(str(linked), third_party, user, cwd=linked)
         check("rotated", user="chuyeowego")
         check("conflicting username", "url=https://chuyeow@github.com/wego/x")
         check("no path", "url=https://github.com")
