@@ -36,7 +36,14 @@
 	gpgsign = true
 [credential "https://github.com"]
 	helper =
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = "!f() { \"$HOME/.local/bin/git-credential-gh-router\" \"$@\" || echo quit=true; }; f"
+	useHttpPath = true
+[url "https://github.com/"]
+	insteadOf = git@github.com:
+	insteadOf = git@github.com-wego:
+	insteadOf = ssh://git@github.com/
+	insteadOf = ssh://git@github.com-wego/
+	insteadOf = ssh://git@ssh.github.com:443/
 [credential "https://gist.github.com"]
 	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential

@@ -5,7 +5,7 @@ My dotfiles, inspired by [holman/dotfiles](https://github.com/holman/dotfiles).
 ## Installation
 
 ```
-git clone git@github.com:chuyeow/dotfiles.git ~/.dotfiles
+git clone https://github.com/chuyeow/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 script/bootstrap
 ```
@@ -13,6 +13,50 @@ script/bootstrap
 The [script/bootstrap](script/bootstrap) script sets things up by symlinking
 files in `.dotfiles` to your home directory. Everything lives within
 `~/.dotfiles`.
+
+## GitHub over HTTPS
+
+Install Git and GitHub CLI from the Brewfile. On a new Mac, sign in once
+per account using the browser. Check existing logins first.
+
+```sh
+gh auth status --hostname github.com
+gh auth login --hostname github.com --git-protocol https --web
+gh config set git_protocol https --host github.com
+```
+
+Keep author details and signing keys in `~/.gitconfig-personal` and
+`~/.gitconfig-wego`. Remove any old GitHub SSH rewrite from the Wego
+file. Commit signing is independent of HTTPS authentication.
+
+[Git config](git/gitconfig.symlink) rewrites GitHub SSH URLs to HTTPS.
+The [credential helper](bin/git-credential-gh-router) asks `gh` for a
+token on each lookup. Owners `wego` and `chuyeowego` use `chuyeowego`.
+Other owners use `chuyeow`. The helper ignores inherited `GH_TOKEN` and
+`GITHUB_TOKEN`. Standalone `gh` commands still use their own active login
+or environment.
+
+Bootstrap links the helper into `~/.local/bin`. For an existing checkout
+with the Git config already linked, run `script/bootstrap --git-helper`
+to install just the helper. If a different file exists there, inspect it
+and move it aside before retrying.
+
+### Verify and troubleshoot
+
+```sh
+python3 git/tests/credential-helper.py
+git config --get-urlmatch credential.helper https://github.com/wego/example.git
+```
+
+The tests use a temporary home and fake credentials. The second command
+should show `git-credential-gh-router`. Check it again if a GitHub CLI
+setup command changes the helper.
+
+For live access, run `git ls-remote origin HEAD` in a private checkout
+under the agent's own login. The helper needs GitHub CLI and access to
+that user's Keychain. If lookup fails or takes longer than 60 seconds,
+Git stops without asking for a password. Check `gh auth status` and the
+login Keychain in that session.
 
 ## Topical
 

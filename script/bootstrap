@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Symlinks all topic/*.symlink files to your home directory.
-DOTFILES_ROOT="`pwd`"
+DOTFILES_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 set -e
 
@@ -26,8 +26,27 @@ fail () {
 }
 
 link_files () {
-  ln -s $1 $2
+  ln -s "$1" "$2"
   success "linked $1 to $2"
+}
+
+install_git_helper () {
+  local source="$DOTFILES_ROOT/bin/git-credential-gh-router"
+  local dest="$HOME/.local/bin/git-credential-gh-router"
+
+  if [ ! -x "$source" ]; then
+    printf 'Missing executable %s\n' "$source" >&2
+    return 1
+  fi
+  mkdir -p "$HOME/.local/bin"
+  if [ -L "$dest" ] && [ "$dest" -ef "$source" ]; then
+    return
+  fi
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    printf 'Refusing to replace %s. Move it aside and retry.\n' "$dest" >&2
+    return 1
+  fi
+  link_files "$source" "$dest"
 }
 
 install_dotfiles () {
@@ -37,11 +56,11 @@ install_dotfiles () {
   backup_all=false
   skip_all=false
 
-  for source in `find $DOTFILES_ROOT -maxdepth 2 -name \*.symlink`
+  for source in "$DOTFILES_ROOT"/*/*.symlink
   do
-    dest="$HOME/.`basename \"${source%.*}\"`"
+    dest="$HOME/.$(basename "${source%.*}")"
 
-    if [ -f $dest ] || [ -d $dest ]
+    if [ -e "$dest" ] || [ -L "$dest" ]
     then
 
       overwrite=false
@@ -73,33 +92,37 @@ install_dotfiles () {
 
       if [ "$overwrite" == "true" ] || [ "$overwrite_all" == "true" ]
       then
-        rm -rf $dest
+        rm -rf "$dest"
         success "removed $dest"
       fi
 
       if [ "$backup" == "true" ] || [ "$backup_all" == "true" ]
       then
-        mv $dest $dest\.backup
+        mv "$dest" "$dest.backup"
         success "moved $dest to $dest.backup"
       fi
 
       if [ "$skip" == "false" ] && [ "$skip_all" == "false" ]
       then
-        link_files $source $dest
+        link_files "$source" "$dest"
       else
         success "skipped $source"
       fi
 
     else
-      link_files $source $dest
+      link_files "$source" "$dest"
     fi
 
   done
 }
 
+install_git_helper
+if [ "${1-}" = --git-helper ]; then
+  exit 0
+fi
 install_dotfiles
 if [ ! -d ~/.oh-my-zsh ]; then
-  $DOTFILES_ROOT/script/setup-oh-my-zsh
+  "$DOTFILES_ROOT/script/setup-oh-my-zsh"
 fi
 
 echo ''
